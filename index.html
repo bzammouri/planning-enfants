@@ -1,0 +1,1019 @@
+```html
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Garde & Cantine - Beya & Aziz</title>
+  
+  <!-- Configuration PWA Mobile -->
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FamillePlan">
+  <link rel="apple-touch-icon" href="https://api.iconify.design/lucide:baby.svg?color=%234f46e5">
+
+  <!-- Tailwind CSS & Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            beya: { 50: '#fdf2f8', 100: '#fce7f3', 500: '#ec4899', 600: '#db2777', 700: '#be185d' },
+            aziz: { 50: '#ecfeff', 100: '#cffafe', 500: '#06b6d4', 600: '#0891b2', 700: '#0e7490' }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Safe-areas pour iPhone encoche & barre de navigation */
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .custom-scroll::-webkit-scrollbar { display: none; }
+    .custom-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    .badge-press { transition: transform 0.08s ease-in-out; }
+    .badge-press:active { transform: scale(0.95); }
+  </style>
+</head>
+
+<body class="h-full bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans antialiased select-none">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold backdrop-blur-md flex items-center space-x-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-20px]">
+    <i id="toastIcon" class="fas fa-check-circle text-emerald-400"></i>
+    <span id="toastMsg">Opération réussie</span>
+  </div>
+
+  <!-- Header Mobile Principal -->
+  <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 px-4 py-2.5 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shadow-indigo-200 dark:shadow-none">
+        <i class="fas fa-children"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold tracking-tight leading-none text-slate-900 dark:text-white">Planning Enfants</h1>
+        <div class="flex items-center space-x-1.5 mt-0.5">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="syncStatusText" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Local (Non connecté)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions Rapides Header -->
+    <div class="flex items-center space-x-2">
+      <button id="quickSyncBtn" onclick="manualSync()" title="Synchroniser avec Google Drive" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 active:scale-95 transition">
+        <i id="syncSpinIcon" class="fas fa-rotate"></i>
+      </button>
+      <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 active:scale-95 transition">
+        <i id="themeIcon" class="fas fa-moon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- PWA Install Banner -->
+  <div id="pwaBanner" class="hidden bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-2.5 flex items-center justify-between shadow-md">
+    <div class="flex items-center space-x-2 text-xs">
+      <i class="fas fa-mobile-screen-button text-base"></i>
+      <span>Installez l'app sur votre écran d'accueil</span>
+    </div>
+    <div class="flex items-center space-x-2">
+      <button onclick="promptInstallPWA()" class="px-2.5 py-1 bg-white text-indigo-700 text-xs font-bold rounded-lg shadow-sm active:scale-95">Installer</button>
+      <button onclick="hidePWABanner()" class="text-white/80 text-sm px-1.5"><i class="fas fa-xmark"></i></button>
+    </div>
+  </div>
+
+  <!-- Conteneur d'onglets principaux -->
+  <main class="flex-1 overflow-y-auto custom-scroll pb-24">
+
+    <!-- ONGLET 1: PLANNING HEBDOMADAIRE -->
+    <section id="tabPlanning" class="px-3.5 py-3 space-y-4">
+      
+      <!-- Navigation Semaine -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-xs">
+        <div class="flex items-center justify-between mb-2">
+          <button onclick="changeWeek(-1)" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-90">
+            <i class="fas fa-chevron-left text-xs"></i>
+          </button>
+          
+          <div class="text-center">
+            <span id="weekLabel" class="text-xs uppercase tracking-wider font-bold text-indigo-600 dark:text-indigo-400 block">Semaine en cours</span>
+            <span id="weekDates" class="text-sm font-semibold text-slate-800 dark:text-slate-200">12 Mai - 18 Mai 2025</span>
+          </div>
+
+          <button onclick="changeWeek(1)" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-90">
+            <i class="fas fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="goCurrentWeek()" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 active:scale-98">
+            <i class="fas fa-calendar-day mr-1"></i>Aujourd'hui
+          </button>
+          <button onclick="applyDefaultWeekTemplate()" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 active:scale-98" title="Remplir selon votre rythme habituel">
+            <i class="fas fa-wand-magic-sparkles mr-1 text-amber-500"></i>Semaine type
+          </button>
+        </div>
+      </div>
+
+      <!-- Liste des Jours -->
+      <div id="daysContainer" class="space-y-3">
+        <!-- Rempli dynamiquement en JS -->
+      </div>
+    </section>
+
+    <!-- ONGLET 2: STATISTIQUES & FACTURES -->
+    <section id="tabStats" class="hidden px-4 py-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Récapitulatif & Totaux</h2>
+        <select id="statsPeriodSelect" onchange="renderStats()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none">
+          <option value="month">Mois en cours</option>
+          <option value="week">Cette semaine</option>
+          <option value="all">Tout l'historique</option>
+        </select>
+      </div>
+
+      <!-- Cartes Métriques Beya -->
+      <div class="bg-white dark:bg-slate-900 border border-pink-100 dark:border-pink-950/50 rounded-2xl p-4 shadow-sm relative overflow-hidden">
+        <div class="absolute right-2 -bottom-2 opacity-10 text-pink-500 text-8xl font-black">B</div>
+        <div class="flex items-center space-x-2.5 mb-3">
+          <div class="w-8 h-8 rounded-xl bg-pink-100 dark:bg-pink-900/50 text-pink-600 dark:text-pink-300 flex items-center justify-center font-bold text-sm">
+            <i class="fas fa-child-dress"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white">Beya (École)</h3>
+            <p class="text-[11px] text-slate-500">Vérification cantine & garderie</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-pink-50/70 dark:bg-pink-950/30 border border-pink-200/50 dark:border-pink-800/40 rounded-xl p-2.5 text-center">
+            <div id="statBeyaCantine" class="text-2xl font-black text-pink-600 dark:text-pink-400">0</div>
+            <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mt-0.5">Cantines</div>
+          </div>
+          <div class="bg-pink-50/70 dark:bg-pink-950/30 border border-pink-200/50 dark:border-pink-800/40 rounded-xl p-2.5 text-center">
+            <div id="statBeyaEtude" class="text-2xl font-black text-pink-600 dark:text-pink-400">0</div>
+            <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mt-0.5">Études</div>
+          </div>
+          <div class="bg-pink-50/70 dark:bg-pink-950/30 border border-pink-200/50 dark:border-pink-800/40 rounded-xl p-2.5 text-center">
+            <div id="statBeyaGarderie" class="text-2xl font-black text-pink-600 dark:text-pink-400">0</div>
+            <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mt-0.5">Garderies</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cartes Métriques Aziz -->
+      <div class="bg-white dark:bg-slate-900 border border-cyan-100 dark:border-cyan-950/50 rounded-2xl p-4 shadow-sm relative overflow-hidden">
+        <div class="absolute right-2 -bottom-2 opacity-10 text-cyan-500 text-8xl font-black">A</div>
+        <div class="flex items-center space-x-2.5 mb-3">
+          <div class="w-8 h-8 rounded-xl bg-cyan-100 dark:bg-cyan-900/50 text-cyan-600 dark:text-cyan-300 flex items-center justify-center font-bold text-sm">
+            <i class="fas fa-baby"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white">Aziz (Assistante Maternelle)</h3>
+            <p class="text-[11px] text-slate-500">Pour votre déclaration Pajemploi</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200/50 dark:border-cyan-800/40 rounded-xl p-3 text-center">
+            <div class="flex items-baseline justify-center space-x-1">
+              <span id="statAzizHeures" class="text-3xl font-black text-cyan-600 dark:text-cyan-400">0</span>
+              <span class="text-sm font-bold text-cyan-600/80">h</span>
+            </div>
+            <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mt-0.5">Total Heures Réalisées</div>
+          </div>
+          <div class="bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200/50 dark:border-cyan-800/40 rounded-xl p-3 text-center">
+            <div id="statAzizJours" class="text-3xl font-black text-cyan-600 dark:text-cyan-400">0</div>
+            <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider mt-0.5">Jours de garde</div>
+          </div>
+        </div>
+
+        <!-- Calcul rapide Pajemploi -->
+        <div class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs flex justify-between items-center">
+          <span class="text-slate-600 dark:text-slate-400">Moyenne par jour de garde :</span>
+          <span id="statAzizMoyenne" class="font-bold text-cyan-600 dark:text-cyan-400">0 h/jour</span>
+        </div>
+      </div>
+
+      <!-- Info astuce -->
+      <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 rounded-xl text-amber-800 dark:text-amber-200 text-xs flex items-start space-x-2">
+        <i class="fas fa-lightbulb mt-0.5 text-amber-500"></i>
+        <span>Ces données sont calculées instantanément d'après vos coches de planning. Elles vous permettent de valider en 10 secondes vos factures de mairie et salaires d'assmat.</span>
+      </div>
+    </section>
+
+    <!-- ONGLET 3: SYNCHRONISATION GOOGLE DRIVE -->
+    <section id="tabSync" class="hidden px-4 py-4 space-y-4">
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Synchronisation Téléphones</h2>
+        <p class="text-xs text-slate-500">Permet à votre téléphone et à celui de votre femme d'accéder au même fichier hébergé sur Google Drive.</p>
+      </div>
+
+      <!-- Configuration Script Google Drive -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs">
+        <div class="flex items-center space-x-2 text-indigo-600 dark:text-indigo-400 font-bold text-sm">
+          <i class="fab fa-google-drive text-base"></i>
+          <span>Lien de votre Google Webhook</span>
+        </div>
+        
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          Saisissez ci-dessous l'URL de votre Google Apps Script Web App déployée (ou collez le code fourni plus bas dans Google Drive) :
+        </p>
+
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-bold uppercase text-slate-400 tracking-wider">URL Déploiement Web App Google Drive</label>
+          <input id="webhookInput" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveSyncSettings()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-sm active:scale-95 transition">
+            <i class="fas fa-check mr-1.5"></i>Enregistrer l'URL
+          </button>
+          <button onclick="testSyncConnection()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs active:scale-95 transition">
+            Tester
+          </button>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100 dark:border-slate-800">
+          <span>Dernière synchro réussie :</span>
+          <span id="lastSyncDateLabel" class="font-medium text-slate-700 dark:text-slate-300">Jamais</span>
+        </div>
+      </div>
+
+      <!-- Accordéon Tuto : Comment créer le script Google Drive en 2 min -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+        <button onclick="toggleTuto()" class="w-full px-4 py-3 text-left font-bold text-xs text-slate-800 dark:text-slate-200 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/40">
+          <span><i class="fas fa-circle-question mr-1.5 text-indigo-500"></i>Comment héberger sur Google Drive en 2 minutes ?</span>
+          <i id="tutoChevron" class="fas fa-chevron-down text-xs transition-transform duration-200"></i>
+        </button>
+
+        <div id="tutoContent" class="hidden p-4 text-xs space-y-3 text-slate-600 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800">
+          <ol class="list-decimal list-inside space-y-2">
+            <li>Sur votre ordinateur ou navigateur, rendez-vous sur <strong class="text-indigo-600">script.google.com</strong> connecté à votre compte Google.</li>
+            <li>Cliquez sur <strong>Nouveau projet</strong>.</li>
+            <li>Effacez tout et collez le script ci-dessous :</li>
+          </ol>
+
+          <div class="relative">
+            <pre class="bg-slate-950 text-slate-200 p-3 rounded-xl text-[11px] overflow-x-auto font-mono max-h-44"><code>function doGet(e) {
+  var file = getOrCreateFile();
+  return ContentService.createTextOutput(file.getBlob().getDataAsString())
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var file = getOrCreateFile();
+  file.setContent(e.postData.contents);
+  return ContentService.createTextOutput(JSON.stringify({status: "ok"}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateFile() {
+  var name = "famille_planning_data.json";
+  var files = DriveApp.getFilesByName(name);
+  if (files.hasNext()) return files.next();
+  return DriveApp.createFile(name, "{}");
+}</code></pre>
+            <button onclick="copyAppsScriptCode()" class="absolute top-2 right-2 px-2 py-1 bg-slate-800 text-slate-200 text-[10px] rounded hover:bg-slate-700">Copier</button>
+          </div>
+
+          <ol start="4" class="list-decimal list-inside space-y-2">
+            <li>Cliquez sur <strong>Déployer</strong> (en haut à droite) &gt; <strong>Nouveau déploiement</strong>.</li>
+            <li>Choisissez le type <strong>Application Web</strong>.</li>
+            <li>Réglez l'accès : <em>« Qui a accès »</em> sur <strong>N'importe qui</strong> (afin que vos 2 téléphones puissent écrire/lire sans mot de passe complexe).</li>
+            <li>Copiez l'URL obtenue et collez-la dans le champ ci-dessus ainsi que sur le téléphone de votre femme !</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Sauvegarde & Restauration Locale Fichier JSON -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 class="font-bold text-xs uppercase tracking-wider text-slate-400">Secours Fichier JSON (Sans Google Drive)</h3>
+        <p class="text-xs text-slate-500">Vous pouvez aussi échanger le planning par WhatsApp / e-mail en 1 clic grâce au fichier de sauvegarde.</p>
+        
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportDataJson()" class="py-2.5 px-3 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl active:scale-95">
+            <i class="fas fa-file-export mr-1 text-emerald-500"></i>Exporter JSON
+          </button>
+          
+          <label class="py-2.5 px-3 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl text-center cursor-pointer active:scale-95 block">
+            <i class="fas fa-file-import mr-1 text-indigo-500"></i>Importer JSON
+            <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importDataJson(event)">
+          </label>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Barre de navigation inférieure fixe -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-50 px-6 py-2 flex justify-around items-center">
+    <button onclick="switchTab('tabPlanning')" id="navPlanning" class="flex flex-col items-center text-indigo-600 dark:text-indigo-400 transition">
+      <i class="fas fa-calendar-week text-lg"></i>
+      <span class="text-[10px] font-bold mt-1">Planning</span>
+    </button>
+    <button onclick="switchTab('tabStats')" id="navStats" class="flex flex-col items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition">
+      <i class="fas fa-chart-pie text-lg"></i>
+      <span class="text-[10px] font-bold mt-1">Bilan & Totaux</span>
+    </button>
+    <button onclick="switchTab('tabSync')" id="navSync" class="flex flex-col items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition">
+      <i class="fas fa-cloud-arrow-up text-lg"></i>
+      <span class="text-[10px] font-bold mt-1">Drive & Partage</span>
+    </button>
+  </nav>
+
+  <script>
+    /* =========================================================
+       1. ÉTAT GLOBAL ET MODÈLE DE DONNÉES
+       ========================================================= */
+    const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    
+    // Début de la semaine affichée (Lundi courant à 00:00:00)
+    let currentMonday = getMonday(new Date());
+
+    // Modèle de données stocké localement
+    // Structure: { "2025-05-12": { beya: { cantine: true, etude: true, garderie: false, note: "" }, aziz: { hours: 2, note: "" } } }
+    let appData = {};
+    let syncConfig = {
+      webhookUrl: "",
+      lastSync: null
+    };
+
+    // Semaine Type personnalisable
+    const DEFAULT_TEMPLATE = {
+      0: { beya: { cantine: true, etude: true, garderie: false }, aziz: { hours: 2 } }, // Lundi
+      1: { beya: { cantine: true, etude: false, garderie: true }, aziz: { hours: 3 } }, // Mardi
+      2: { beya: { cantine: false, etude: false, garderie: false }, aziz: { hours: 0 } }, // Mercredi
+      3: { beya: { cantine: true, etude: true, garderie: false }, aziz: { hours: 2 } }, // Jeudi
+      4: { beya: { cantine: true, etude: false, garderie: false }, aziz: { hours: 1 } }, // Vendredi
+      5: { beya: { cantine: false, etude: false, garderie: false }, aziz: { hours: 0 } }, // Samedi
+      6: { beya: { cantine: false, etude: false, garderie: false }, aziz: { hours: 0 } }  // Dimanche
+    };
+
+    /* =========================================================
+       2. INITIALISATION AU DÉMARRAGE
+       ========================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalStorage();
+      initTheme();
+      renderWeek();
+      renderStats();
+      updateSyncUI();
+
+      // Synchronisation automatique en arrière-plan si une URL est configurée
+      if (syncConfig.webhookUrl) {
+        pullFromDrive(true);
+      }
+    });
+
+    function loadLocalStorage() {
+      try {
+        const savedData = localStorage.getItem('famille_planning_data');
+        if (savedData) appData = JSON.parse(savedData);
+
+        const savedSync = localStorage.getItem('famille_sync_config');
+        if (savedSync) syncConfig = JSON.parse(savedSync);
+        if (syncConfig.webhookUrl) {
+          document.getElementById('webhookInput').value = syncConfig.webhookUrl;
+        }
+      } catch (e) {
+        console.error("Erreur lecture storage", e);
+      }
+    }
+
+    function saveLocalStorage() {
+      try {
+        localStorage.setItem('famille_planning_data', JSON.stringify(appData));
+        localStorage.setItem('famille_sync_config', JSON.stringify(syncConfig));
+      } catch (e) {
+        console.error("Erreur écriture storage", e);
+      }
+    }
+
+    /* =========================================================
+       3. GESTION DU CALENDRIER & AFFICHAGE SEMAINE
+       ========================================================= */
+    function getMonday(d) {
+      const date = new Date(d);
+      const day = date.getDay();
+      const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+      const mon = new Date(date.setDate(diff));
+      mon.setHours(0, 0, 0, 0);
+      return mon;
+    }
+
+    function formatDateKey(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function changeWeek(direction) {
+      currentMonday.setDate(currentMonday.getDate() + (direction * 7));
+      renderWeek();
+    }
+
+    function goCurrentWeek() {
+      currentMonday = getMonday(new Date());
+      renderWeek();
+      showToast("Retour à la semaine en cours", "info");
+    }
+
+    function renderWeek() {
+      const sunday = new Date(currentMonday);
+      sunday.setDate(sunday.getDate() + 6);
+
+      // Titre des dates
+      const options = { day: 'numeric', month: 'short' };
+      const startStr = currentMonday.toLocaleDateString('fr-FR', options);
+      const endStr = sunday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+      document.getElementById('weekDates').textContent = `${startStr} - ${endStr}`;
+
+      // Statut de semaine courante
+      const todayMonday = getMonday(new Date());
+      const isCurrent = todayMonday.getTime() === currentMonday.getTime();
+      document.getElementById('weekLabel').textContent = isCurrent ? "Cette semaine" : "Semaine décalée";
+      document.getElementById('weekLabel').className = isCurrent 
+        ? "text-xs uppercase tracking-wider font-bold text-indigo-600 dark:text-indigo-400 block" 
+        : "text-xs uppercase tracking-wider font-bold text-slate-500 block";
+
+      const container = document.getElementById('daysContainer');
+      container.innerHTML = '';
+
+      const todayStr = formatDateKey(new Date());
+
+      for (let i = 0; i < 7; i++) {
+        const dayDate = new Date(currentMonday);
+        dayDate.setDate(dayDate.getDate() + i);
+        const dateKey = formatDateKey(dayDate);
+        const isToday = (dateKey === todayStr);
+
+        // Données du jour par défaut
+        if (!appData[dateKey]) {
+          appData[dateKey] = {
+            beya: { cantine: false, etude: false, garderie: false, note: "" },
+            aziz: { hours: 0, note: "" }
+          };
+        }
+        const dayData = appData[dateKey];
+
+        const dayCard = document.createElement('div');
+        dayCard.className = `rounded-2xl border transition-all duration-200 ${
+          isToday 
+            ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-600 ring-2 ring-indigo-400/20 shadow-md' 
+            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs'
+        } p-3.5 space-y-3`;
+
+        dayCard.innerHTML = `
+          <!-- Entête Jour -->
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-2">
+            <div class="flex items-center space-x-2">
+              <span class="font-extrabold text-sm ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-900 dark:text-slate-100'}">
+                ${DAY_NAMES[i]}
+              </span>
+              <span class="text-xs px-2 py-0.5 rounded-full ${isToday ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">
+                ${dayDate.getDate()} ${dayDate.toLocaleDateString('fr-FR', { month: 'short' })}
+              </span>
+            </div>
+            ${isToday ? '<span class="text-[10px] font-black uppercase text-indigo-500 tracking-wider flex items-center"><i class="fas fa-star text-[9px] mr-1"></i>Aujourd\'hui</span>' : ''}
+          </div>
+
+          <!-- Section BEYA (ÉCOLE) -->
+          <div class="bg-pink-50/50 dark:bg-pink-950/20 border border-pink-100 dark:border-pink-900/40 rounded-xl p-2.5">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center space-x-1.5">
+                <span class="w-2 h-2 rounded-full bg-pink-500"></span>
+                <span class="text-xs font-bold text-pink-700 dark:text-pink-300">BEYA</span>
+              </div>
+              <span class="text-[10px] text-pink-500 font-medium">${getBeyaSummary(dayData.beya)}</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="toggleBeyaOption('${dateKey}', 'cantine')" class="badge-press py-1.5 px-1 rounded-lg text-xs font-semibold flex flex-col items-center justify-center border transition ${
+                dayData.beya.cantine 
+                  ? 'bg-pink-600 text-white border-pink-600 shadow-xs' 
+                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }">
+                <i class="fas fa-utensils text-[11px] mb-0.5"></i>
+                <span class="text-[10px]">Cantine</span>
+              </button>
+
+              <button onclick="toggleBeyaOption('${dateKey}', 'etude')" class="badge-press py-1.5 px-1 rounded-lg text-xs font-semibold flex flex-col items-center justify-center border transition ${
+                dayData.beya.etude 
+                  ? 'bg-pink-600 text-white border-pink-600 shadow-xs' 
+                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }">
+                <i class="fas fa-book-open text-[11px] mb-0.5"></i>
+                <span class="text-[10px]">Étude</span>
+              </button>
+
+              <button onclick="toggleBeyaOption('${dateKey}', 'garderie')" class="badge-press py-1.5 px-1 rounded-lg text-xs font-semibold flex flex-col items-center justify-center border transition ${
+                dayData.beya.garderie 
+                  ? 'bg-pink-600 text-white border-pink-600 shadow-xs' 
+                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }">
+                <i class="fas fa-shapes text-[11px] mb-0.5"></i>
+                <span class="text-[10px]">Garderie</span>
+              </button>
+
+              <button onclick="clearBeyaDay('${dateKey}')" class="badge-press py-1.5 px-1 rounded-lg text-[10px] font-medium flex flex-col items-center justify-center border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:text-rose-500">
+                <i class="fas fa-ban text-[11px] mb-0.5"></i>
+                <span>Rien</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Section AZIZ (ASSMAT) -->
+          <div class="bg-cyan-50/50 dark:bg-cyan-950/20 border border-cyan-100 dark:border-cyan-900/40 rounded-xl p-2.5">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center space-x-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
+                <span class="text-xs font-bold text-cyan-700 dark:text-cyan-300">AZIZ</span>
+              </div>
+              <span class="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold">
+                ${dayData.aziz.hours > 0 ? `Assmat : ${dayData.aziz.hours}h` : 'Pas de garde'}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-1.5">
+              <span class="text-xs font-medium text-slate-600 dark:text-slate-300 ml-1">
+                <i class="fas fa-clock mr-1 text-cyan-500"></i>Heures assmat
+              </span>
+              
+              <div class="flex items-center space-x-2">
+                <button onclick="updateAzizHours('${dateKey}', -0.5)" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold text-sm active:scale-90">
+                  -
+                </button>
+                <span class="w-10 text-center font-black text-sm text-cyan-600 dark:text-cyan-400">
+                  ${dayData.aziz.hours}h
+                </span>
+                <button onclick="updateAzizHours('${dateKey}', 0.5)" class="w-7 h-7 rounded-lg bg-cyan-600 text-white flex items-center justify-center font-bold text-sm active:scale-90">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <!-- Raccourcis Rapides Aziz -->
+            <div class="flex gap-1.5 mt-2">
+              <button onclick="setAzizExactHours('${dateKey}', 0)" class="flex-1 py-1 text-[10px] rounded font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 ${dayData.aziz.hours === 0 ? 'ring-1 ring-cyan-500 font-bold' : ''}">0h</button>
+              <button onclick="setAzizExactHours('${dateKey}', 2)" class="flex-1 py-1 text-[10px] rounded font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 ${dayData.aziz.hours === 2 ? 'ring-1 ring-cyan-500 font-bold' : ''}">2h</button>
+              <button onclick="setAzizExactHours('${dateKey}', 3)" class="flex-1 py-1 text-[10px] rounded font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 ${dayData.aziz.hours === 3 ? 'ring-1 ring-cyan-500 font-bold' : ''}">3h</button>
+              <button onclick="setAzizExactHours('${dateKey}', 8)" class="flex-1 py-1 text-[10px] rounded font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 ${dayData.aziz.hours === 8 ? 'ring-1 ring-cyan-500 font-bold' : ''}">8h (Plein)</button>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(dayCard);
+      }
+    }
+
+    function getBeyaSummary(beya) {
+      const parts = [];
+      if (beya.cantine) parts.push("Cantine");
+      if (beya.etude) parts.push("Étude");
+      if (beya.garderie) parts.push("Garderie");
+      return parts.length ? parts.join(" + ") : "Rien";
+    }
+
+    /* =========================================================
+       4. ACTIONS DE MODIFICATION & SAUVEGARDE
+       ========================================================= */
+    function toggleBeyaOption(dateKey, option) {
+      if (!appData[dateKey]) return;
+      appData[dateKey].beya[option] = !appData[dateKey].beya[option];
+      triggerDataChange();
+    }
+
+    function clearBeyaDay(dateKey) {
+      if (!appData[dateKey]) return;
+      appData[dateKey].beya.cantine = false;
+      appData[dateKey].beya.etude = false;
+      appData[dateKey].beya.garderie = false;
+      triggerDataChange();
+    }
+
+    function updateAzizHours(dateKey, delta) {
+      if (!appData[dateKey]) return;
+      let current = (appData[dateKey].aziz.hours || 0) + delta;
+      if (current < 0) current = 0;
+      if (current > 14) current = 14;
+      appData[dateKey].aziz.hours = current;
+      triggerDataChange();
+    }
+
+    function setAzizExactHours(dateKey, val) {
+      if (!appData[dateKey]) return;
+      appData[dateKey].aziz.hours = val;
+      triggerDataChange();
+    }
+
+    // Déclenché à chaque modification utilisateur
+    function triggerDataChange() {
+      saveLocalStorage();
+      renderWeek();
+      renderStats();
+
+      // Synchro automatique discrète si Drive configuré
+      if (syncConfig.webhookUrl) {
+        debouncePushToDrive();
+      }
+    }
+
+    /* Modèle Semaine Type Rapide */
+    function applyDefaultWeekTemplate() {
+      for (let i = 0; i < 7; i++) {
+        const dayDate = new Date(currentMonday);
+        dayDate.setDate(dayDate.getDate() + i);
+        const dateKey = formatDateKey(dayDate);
+        const def = DEFAULT_TEMPLATE[i];
+
+        appData[dateKey] = {
+          beya: { ...def.beya, note: "" },
+          aziz: { ...def.aziz, note: "" }
+        };
+      }
+      triggerDataChange();
+      showToast("Semaine type appliquée avec succès !");
+    }
+
+    /* =========================================================
+       5. SYNCHRONISATION GOOGLE DRIVE (GOOGLE APPS SCRIPT)
+       ========================================================= */
+    let syncDebounceTimer = null;
+    function debouncePushToDrive() {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = setTimeout(() => {
+        pushToDrive();
+      }, 1500);
+    }
+
+    async function pushToDrive() {
+      if (!syncConfig.webhookUrl) return;
+      setSyncStatus('syncing', "Enregistrement sur Drive...");
+      
+      try {
+        // Envoi en POST du fichier JSON vers Apps Script
+        await fetch(syncConfig.webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors', // standard pour Google Apps Script Web App
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appData)
+        });
+
+        syncConfig.lastSync = new Date().toISOString();
+        saveLocalStorage();
+        updateSyncUI();
+        setSyncStatus('success', "Synchro Drive OK");
+      } catch (err) {
+        console.error("Échec envoi Google Drive:", err);
+        setSyncStatus('error', "Erreur synchro Drive");
+      }
+    }
+
+    async function pullFromDrive(silent = false) {
+      if (!syncConfig.webhookUrl) return;
+      if (!silent) setSyncStatus('syncing', "Téléchargement Drive...");
+
+      try {
+        const res = await fetch(syncConfig.webhookUrl, {
+          method: 'GET',
+          cache: 'no-cache'
+        });
+        const remoteData = await res.json();
+        
+        if (remoteData && typeof remoteData === 'object') {
+          // Fusion intelligente (prend la donnée distante si valide)
+          appData = { ...appData, ...remoteData };
+          syncConfig.lastSync = new Date().toISOString();
+          saveLocalStorage();
+          renderWeek();
+          renderStats();
+          updateSyncUI();
+          setSyncStatus('success', "À jour avec Drive");
+          if (!silent) showToast("Synchronisé avec le téléphone distant !");
+        }
+      } catch (err) {
+        console.warn("Échec lecture Google Drive:", err);
+        if (!silent) {
+          showToast("Impossible de joindre le fichier Drive", "error");
+        }
+        setSyncStatus('error', "Connexion Drive interrompue");
+      }
+    }
+
+    function manualSync() {
+      const icon = document.getElementById('syncSpinIcon');
+      icon.classList.add('fa-spin');
+      setTimeout(() => icon.classList.remove('fa-spin'), 1000);
+
+      if (!syncConfig.webhookUrl) {
+        switchTab('tabSync');
+        showToast("Veuillez d'abord brancher votre Google Drive", "info");
+        return;
+      }
+      pullFromDrive(false);
+    }
+
+    function saveSyncSettings() {
+      const val = document.getElementById('webhookInput').value.trim();
+      syncConfig.webhookUrl = val;
+      saveLocalStorage();
+      updateSyncUI();
+      showToast("URL Google Apps Script enregistrée !");
+      if (val) pullFromDrive(false);
+    }
+
+    function testSyncConnection() {
+      saveSyncSettings();
+      manualSync();
+    }
+
+    function setSyncStatus(state, msg) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncStatusText');
+      text.textContent = msg;
+
+      dot.className = "w-2 h-2 rounded-full";
+      if (state === 'syncing') {
+        dot.classList.add('bg-amber-400', 'animate-ping');
+      } else if (state === 'success') {
+        dot.classList.add('bg-emerald-500');
+      } else if (state === 'error') {
+        dot.classList.add('bg-rose-500');
+      } else {
+        dot.classList.add('bg-slate-400');
+      }
+    }
+
+    function updateSyncUI() {
+      const label = document.getElementById('lastSyncDateLabel');
+      if (syncConfig.lastSync) {
+        const d = new Date(syncConfig.lastSync);
+        label.textContent = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('success', "Google Drive branché");
+      } else {
+        label.textContent = "Jamais";
+        if (!syncConfig.webhookUrl) {
+          setSyncStatus('idle', "Mode local");
+        }
+      }
+    }
+
+    /* =========================================================
+       6. STATISTIQUES & CALCULS (FACTURES & PAJEMPLOI)
+       ========================================================= */
+    function renderStats() {
+      const period = document.getElementById('statsPeriodSelect').value;
+      let totalCantine = 0;
+      let totalEtude = 0;
+      let totalGarderie = 0;
+      let totalHeuresAziz = 0;
+      let totalJoursAziz = 0;
+
+      const now = new Date();
+      const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      // Dates de la semaine courante
+      const weekDateKeys = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(currentMonday);
+        d.setDate(d.getDate() + i);
+        weekDateKeys.push(formatDateKey(d));
+      }
+
+      Object.keys(appData).forEach(dateKey => {
+        let match = false;
+        if (period === 'all') match = true;
+        else if (period === 'month' && dateKey.startsWith(currentMonthKey)) match = true;
+        else if (period === 'week' && weekDateKeys.includes(dateKey)) match = true;
+
+        if (match) {
+          const entry = appData[dateKey];
+          if (entry.beya) {
+            if (entry.beya.cantine) totalCantine++;
+            if (entry.beya.etude) totalEtude++;
+            if (entry.beya.garderie) totalGarderie++;
+          }
+          if (entry.aziz && entry.aziz.hours > 0) {
+            totalHeuresAziz += Number(entry.aziz.hours);
+            totalJoursAziz++;
+          }
+        }
+      });
+
+      document.getElementById('statBeyaCantine').textContent = totalCantine;
+      document.getElementById('statBeyaEtude').textContent = totalEtude;
+      document.getElementById('statBeyaGarderie').textContent = totalGarderie;
+      document.getElementById('statAzizHeures').textContent = totalHeuresAziz;
+      document.getElementById('statAzizJours').textContent = totalJoursAziz;
+
+      const avg = totalJoursAziz > 0 ? (totalHeuresAziz / totalJoursAziz).toFixed(1) : 0;
+      document.getElementById('statAzizMoyenne').textContent = `${avg} h/jour`;
+    }
+
+    /* =========================================================
+       7. IMPORT / EXPORT FICHIER JSON LOCAL
+       ========================================================= */
+    function exportDataJson() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `planning_famille_${formatDateKey(new Date())}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      showToast("Fichier JSON exporté !");
+    }
+
+    function importDataJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (typeof parsed === 'object') {
+            appData = { ...appData, ...parsed };
+            triggerDataChange();
+            showToast("Planning importé avec succès !");
+          }
+        } catch (err) {
+          showToast("Fichier JSON non valide", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function copyAppsScriptCode() {
+      const code = `function doGet(e) {
+  var file = getOrCreateFile();
+  return ContentService.createTextOutput(file.getBlob().getDataAsString())
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var file = getOrCreateFile();
+  file.setContent(e.postData.contents);
+  return ContentService.createTextOutput(JSON.stringify({status: "ok"}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateFile() {
+  var name = "famille_planning_data.json";
+  var files = DriveApp.getFilesByName(name);
+  if (files.hasNext()) return files.next();
+  return DriveApp.createFile(name, "{}");
+}`;
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = code;
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempTextArea);
+      showToast("Code Google Apps Script copié !");
+    }
+
+    function toggleTuto() {
+      const el = document.getElementById('tutoContent');
+      const chev = document.getElementById('tutoChevron');
+      const isHidden = el.classList.contains('hidden');
+      if (isHidden) {
+        el.classList.remove('hidden');
+        chev.classList.add('rotate-180');
+      } else {
+        el.classList.add('hidden');
+        chev.classList.remove('rotate-180');
+      }
+    }
+
+    /* =========================================================
+       8. GESTION NAVIGATION ONGLETS & THÈME
+       ========================================================= */
+    function switchTab(tabId) {
+      ['tabPlanning', 'tabStats', 'tabSync'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+
+      // Styles bouton nav
+      const tabs = [
+        { btn: 'navPlanning', tab: 'tabPlanning' },
+        { btn: 'navStats', tab: 'tabStats' },
+        { btn: 'navSync', tab: 'tabSync' }
+      ];
+
+      tabs.forEach(item => {
+        const btnEl = document.getElementById(item.btn);
+        if (item.tab === tabId) {
+          btnEl.className = "flex flex-col items-center text-indigo-600 dark:text-indigo-400 transition";
+        } else {
+          btnEl.className = "flex flex-col items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition";
+        }
+      });
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('famille_theme', isDark ? 'dark' : 'light');
+      updateThemeIcon(isDark);
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem('famille_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved === 'dark' || (!saved && prefersDark);
+      if (isDark) document.documentElement.classList.add('dark');
+      updateThemeIcon(isDark);
+    }
+
+    function updateThemeIcon(isDark) {
+      const icon = document.getElementById('themeIcon');
+      if (isDark) {
+        icon.className = "fas fa-sun text-amber-400";
+      } else {
+        icon.className = "fas fa-moon text-slate-700";
+      }
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      const toastIcon = document.getElementById('toastIcon');
+
+      toastMsg.textContent = msg;
+      if (type === 'error') {
+        toastIcon.className = "fas fa-circle-exclamation text-rose-400";
+      } else if (type === 'info') {
+        toastIcon.className = "fas fa-circle-info text-sky-400";
+      } else {
+        toastIcon.className = "fas fa-check-circle text-emerald-400";
+      }
+
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-[-20px]');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-20px]');
+      }, 2500);
+    }
+
+    /* =========================================================
+       9. PWA INSTALL BANNER & SERVICE WORKER BLOB
+       ========================================================= */
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('pwaBanner').classList.remove('hidden');
+    });
+
+    function promptInstallPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          document.getElementById('pwaBanner').classList.add('hidden');
+        });
+      } else {
+        showToast("Sur iOS : appuyez sur Partager puis 'Sur l'écran d'accueil'", "info");
+      }
+    }
+
+    function hidePWABanner() {
+      document.getElementById('pwaBanner').classList.add('hidden');
+    }
+
+    // Génération dynamique du Manifest PWA
+    const manifestBlob = new Blob([JSON.stringify({
+      name: "Planning Garde & Cantine",
+      short_name: "FamillePlan",
+      start_url: window.location.href,
+      display: "standalone",
+      background_color: "#ffffff",
+      theme_color: "#4f46e5",
+      icons: [{
+        src: "https://api.iconify.design/lucide:baby.svg?color=%234f46e5",
+        sizes: "192x192",
+        type: "image/svg+xml"
+      }]
+    })], { type: 'application/json' });
+    
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+  </script>
+</body>
+</html>
+```
