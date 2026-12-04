@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Planning Familial</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      line-height: 1.45;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; flex-direction: column; }
+    .brand-title { font-weight: 700; font-size: 1rem; }
+    .sync-status { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+    .dot.ok { background: var(--ok); }
+    .dot.sync { background: var(--accent); }
+
+    .header-actions { display: flex; gap: 8px; }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #061322;
+      border-color: var(--accent);
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    button.small { padding: 5px 9px; font-size: 0.8rem; }
+
+    main { max-width: 760px; margin: 0 auto; padding: 16px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .week-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .week-label { font-weight: 700; font-size: 0.95rem; text-align: center; }
+
+    .week-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .day-header {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--surface-2);
+    }
+
+    .child-block {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      border-left: 4px solid var(--accent);
+    }
+
+    .child-name { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
+
+    .activities-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .toggle-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    .toggle-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .hours-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+    }
+
+    .hours-val { min-width: 34px; text-align: center; font-weight: 700; }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+
+    label { display: block; font-size: 0.82rem; color: var(--muted); }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--surface-2);
+    }
+
+    .list-item:last-child { border-bottom: none; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-val { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+    .stat-lbl { font-size: 0.8rem; color: var(--muted); }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 20;
+    }
+
+    nav.bottom-nav button {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 12px 6px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    nav.bottom-nav button.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      overflow-x: auto;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-title">Planning Familial</span>
+      <span class="sync-status"><span id="syncDot" class="dot"></span><span id="syncText">Local</span></span>
+    </div>
+    <div class="header-actions">
+      <button class="small" onclick="syncFromDrive()">Sync</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- VUE 1 : PLANNING -->
+    <section id="view-planning">
+      <div class="card">
+        <div class="week-nav">
+          <button class="small" onclick="changeWeek(-1)">&lt;</button>
+          <div id="weekLabel" class="week-label"></div>
+          <button class="small" onclick="changeWeek(1)">&gt;</button>
+        </div>
+        <div class="week-tools">
+          <button class="small" onclick="goCurrentWeek()">Cette semaine</button>
+          <button class="small" onclick="applyTemplateToWeek()">Appliquer semaine type</button>
+          <button class="small" onclick="saveWeekAsTemplate()">Sauver comme semaine type</button>
+        </div>
+      </div>
+      <div id="daysContainer"></div>
+    </section>
+
+    <!-- VUE 2 : TOTAUX -->
+    <section id="view-summary" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Totaux de la semaine</h3>
+        <div id="summaryContainer" class="summary-grid"></div>
+      </div>
+    </section>
+
+    <!-- VUE 3 : PARAMETRES & DRIVE -->
+    <section id="view-settings" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Enfants</h3>
+        <div id="childrenList"></div>
+        <label>Prénom ou nom</label>
+        <input id="newChildName" type="text" placeholder="Ajouter un profil..." />
+        <label>Couleur</label>
+        <input id="newChildColor" type="color" value="#38bdf8" style="height:40px;padding:2px;" />
+        <button class="primary" onclick="addChild()">Ajouter</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Activités</h3>
+        <div id="activitiesList"></div>
+        <label>Nom de l'activité</label>
+        <input id="newActivityName" type="text" placeholder="Ex. Cantine, Étude, Garderie, Garde..." />
+        <label>Type</label>
+        <select id="newActivityType">
+          <option value="toggle">Oui / Non (bouton)</option>
+          <option value="hours">Heures (compteur)</option>
+        </select>
+        <button class="primary" onclick="addActivity()">Ajouter l'activité</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Synchronisation Google Drive</h3>
+        <label>URL de déploiement Google Apps Script (Web App)</label>
+        <input id="driveUrlInput" type="url" placeholder="[https://script.google.com/macros/s/.../exec](https://script.google.com/macros/s/.../exec)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="primary" onclick="saveDriveUrl()">Enregistrer l'URL</button>
+          <button onclick="pushToDrive()">Envoyer vers Drive</button>
+          <button onclick="syncFromDrive()">Récupérer depuis Drive</button>
+        </div>
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;font-size:0.85rem;color:var(--accent);">Code Google Apps Script (Code.gs)</summary>
+          <pre id="appsScriptCode">const FILE_NAME = 'planning_familial_data.json';
+
+function getOrCreateFile() {
+  const folder = DriveApp.getRootFolder();
+  const files = folder.getFilesByName(FILE_NAME);
+  if (files.hasNext()) return files.next();
+  const initial = JSON.stringify({ children: [], activities: [], weeks: {}, template: {} });
+  return folder.createFile(FILE_NAME, initial, MimeType.PLAIN_TEXT);
+}
+
+function doGet() {
+  const file = getOrCreateFile();
+  return ContentService.createTextOutput(file.getBlob().getDataAsString())
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const file = getOrCreateFile();
+  file.setContent(e.postData.contents);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button id="nav-planning" class="active" onclick="switchTab('planning')">Planning</button>
+    <button id="nav-summary" onclick="switchTab('summary')">Totaux</button>
+    <button id="nav-settings" onclick="switchTab('settings')">Paramètres</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'pf_state_v1';
+    const DRIVE_URL_KEY = 'pf_drive_url_v1';
+    const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+    let weekOffset = 0;
+    let state = loadState();
+
+    function defaultState() {
+      return {
+        children: [],
+        activities: [],
+        weeks: {},
+        template: {}
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          children: Array.isArray(parsed.children) ? parsed.children : [],
+          activities: Array.isArray(parsed.activities) ? parsed.activities : [],
+          weeks: parsed.weeks && typeof parsed.weeks === 'object' ? parsed.weeks : {},
+          template: parsed.template && typeof parsed.template === 'object' ? parsed.template : {}
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState(pushRemote = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      if (pushRemote && getDriveUrl()) {
+        pushToDrive();
+      }
+    }
+
+    function getDriveUrl() {
+      return (localStorage.getItem(DRIVE_URL_KEY) || '').trim();
+    }
+
+    function saveDriveUrl() {
+      const url = document.getElementById('driveUrlInput').value.trim();
+      localStorage.setItem(DRIVE_URL_KEY, url);
+      setSyncStatus(url ? 'Prêt' : 'Local', url ? 'ok' : '');
+      if (url) syncFromDrive();
+    }
+
+    function setSyncStatus(text, mode) {
+      document.getElementById('syncText').textContent = text;
+      const dot = document.getElementById('syncDot');
+      dot.className = 'dot' + (mode ? ' ' + mode : '');
+    }
+
+    async function pushToDrive() {
+      const url = getDriveUrl();
+      if (!url) return;
+      setSyncStatus('Envoi...', 'sync');
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(state)
+        });
+        setSyncStatus('Synchronisé', 'ok');
+      } catch {
+        setSyncStatus('Erreur sync', '');
+      }
+    }
+
+    async function syncFromDrive() {
+      const url = getDriveUrl();
+      if (!url) {
+        setSyncStatus('Local', '');
+        return;
+      }
+      setSyncStatus('Synchro...', 'sync');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          state = {
+            children: Array.isArray(data.children) ? data.children : [],
+            activities: Array.isArray(data.activities) ? data.activities : [],
+            weeks: data.weeks && typeof data.weeks === 'object' ? data.weeks : {},
+            template: data.template && typeof data.template === 'object' ? data.template : {}
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          setSyncStatus('Synchronisé', 'ok');
+        }
+      } catch {
+        setSyncStatus('Erreur lecture', '');
+      }
+    }
+
+    function getMonday(offset) {
+      const now = new Date();
+      const day = now.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + offset * 7);
+      monday.setHours(0, 0, 0, 0);
+      return monday;
+    }
+
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatShortDate(date) {
+      return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    }
+
+    function getWeekDates() {
+      const monday = getMonday(weekOffset);
+      return DAYS.map((label, idx) => {
+        const dt = new Date(monday);
+        dt.setDate(monday.getDate() + idx);
+        return { dayIndex: idx, label, date: dt, key: formatDateKey(dt) };
+      });
+    }
+
+    function ensureDayEntry(dateKey) {
+      if (!state.weeks[dateKey]) state.weeks[dateKey] = {};
+      return state.weeks[dateKey];
+    }
+
+    function getValue(dateKey, childId, actId, type) {
+      const dayObj = state.weeks[dateKey] || {};
+      const childObj = dayObj[childId] || {};
+      if (type === 'hours') return Number(childObj[actId] || 0);
+      return Boolean(childObj[actId]);
+    }
+
+    function toggleActivity(dateKey, childId, actId) {
+      const dayObj = ensureDayEntry(dateKey);
+      if (!dayObj[childId]) dayObj[childId] = {};
+      dayObj[childId][actId] = !Boolean(dayObj[childId][actId]);
+      saveState();
+    }
+
+    function adjustHours(dateKey, childId, actId, delta) {
+      const dayObj = ensureDayEntry(dateKey);
+      if (!dayObj[childId]) dayObj[childId] = {};
+      const current = Number(dayObj[childId][actId] || 0);
+      const next = Math.max(0, Math.round((current + delta) * 2) / 2);
+      dayObj[childId][actId] = next;
+      saveState();
+    }
+
+    function changeWeek(delta) {
+      weekOffset += delta;
+      renderPlanning();
+      renderSummary();
+    }
+
+    function goCurrentWeek() {
+      weekOffset = 0;
+      renderPlanning();
+      renderSummary();
+    }
+
+    function saveWeekAsTemplate() {
+      const weekDates = getWeekDates();
+      const tpl = {};
+      weekDates.forEach(d => {
+        tpl[d.dayIndex] = JSON.parse(JSON.stringify(state.weeks[d.key] || {}));
+      });
+      state.template = tpl;
+      saveState();
+    }
+
+    function applyTemplateToWeek() {
+      const weekDates = getWeekDates();
+      weekDates.forEach(d => {
+        if (state.template && state.template[d.dayIndex]) {
+          state.weeks[d.key] = JSON.parse(JSON.stringify(state.template[d.dayIndex]));
+        }
+      });
+      saveState();
+    }
+
+    function addChild() {
+      const input = document.getElementById('newChildName');
+      const colorInput = document.getElementById('newChildColor');
+      const name = input.value.trim();
+      if (!name) return;
+      state.children.push({
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        color: colorInput.value || '#38bdf8'
+      });
+      input.value = '';
+      saveState();
+    }
+
+    function removeChild(id) {
+      state.children = state.children.filter(c => c.id !== id);
+      saveState();
+    }
+
+    function addActivity() {
+      const input = document.getElementById('newActivityName');
+      const typeSelect = document.getElementById('newActivityType');
+      const name = input.value.trim();
+      if (!name) return;
+      state.activities.push({
+        id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        type: typeSelect.value
+      });
+      input.value = '';
+      saveState();
+    }
+
+    function removeActivity(id) {
+      state.activities = state.activities.filter(a => a.id !== id);
+      saveState();
+    }
+
+    function switchTab(tab) {
+      ['planning', 'summary', 'settings'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'summary') renderSummary();
+      if (tab === 'settings') renderSettings();
+    }
+
+    function renderPlanning() {
+      const weekDates = getWeekDates();
+      document.getElementById('weekLabel').textContent =
+        `${formatShortDate(weekDates[0].date)} - ${formatShortDate(weekDates[6].date)}`;
+
+      const container = document.getElementById('daysContainer');
+      if (!state.children.length || !state.activities.length) {
+        container.innerHTML = `
+          <div class="card empty-state">
+            <p>Aucune configuration définie.</p>
+            <button class="primary" onclick="switchTab('settings')">Configurer enfants et activités</button>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = weekDates.map(d => {
+        const blocks = state.children.map(child => {
+          const controls = state.activities.map(act => {
+            if (act.type === 'hours') {
+              const val = getValue(d.key, child.id, act.id, 'hours');
+              return `
+                <div class="hours-box">
+                  <span>${escapeHtml(act.name)}</span>
+                  <button class="small" onclick="adjustHours('${d.key}','${child.id}','${act.id}',-0.5)">-</button>
+                  <span class="hours-val">${val}h</span>
+                  <button class="small" onclick="adjustHours('${d.key}','${child.id}','${act.id}',0.5)">+</button>
+                </div>`;
+            }
+            const active = getValue(d.key, child.id, act.id, 'toggle');
+            return `
+              <button class="toggle-btn ${active ? 'active' : ''}" onclick="toggleActivity('${d.key}','${child.id}','${act.id}')">
+                ${escapeHtml(act.name)}
+              </button>`;
+          }).join('');
+
+          return `
+            <div class="child-block" style="border-left-color:${escapeHtml(child.color)}">
+              <div class="child-name">${escapeHtml(child.name)}</div>
+              <div class="activities-row">${controls}</div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="day-card">
+            <div class="day-header">${d.label} ${formatShortDate(d.date)}</div>
+            ${blocks}
+          </div>`;
+      }).join('');
+    }
+
+    function renderSummary() {
+      const weekDates = getWeekDates();
+      const box = document.getElementById('summaryContainer');
+      if (!state.children.length || !state.activities.length) {
+        box.innerHTML = '<div class="empty-state">Rien à afficher.</div>';
+        return;
+      }
+
+      const items = [];
+      state.children.forEach(child => {
+        state.activities.forEach(act => {
+          let total = 0;
+          weekDates.forEach(d => {
+            const v = getValue(d.key, child.id, act.id, act.type);
+            if (act.type === 'hours') total += Number(v || 0);
+            else if (v) total += 1;
+          });
+          const unit = act.type === 'hours' ? 'h' : ' j';
+          items.push(`
+            <div class="stat-box">
+              <div class="stat-lbl">${escapeHtml(child.name)} - ${escapeHtml(act.name)}</div>
+              <div class="stat-val">${total}${unit}</div>
+            </div>`);
+        });
+      });
+      box.innerHTML = items.join('');
+    }
+
+    function renderSettings() {
+      document.getElementById('driveUrlInput').value = getDriveUrl();
+
+      const cList = document.getElementById('childrenList');
+      cList.innerHTML = state.children.length
+        ? state.children.map(c => `
+            <div class="list-item">
+              <span><span class="dot" style="background:${escapeHtml(c.color)}"></span> ${escapeHtml(c.name)}</span>
+              <button class="small danger" onclick="removeChild('${c.id}')">Supprimer</button>
+            </div>`).join('')
+        : '<div class="empty-state" style="padding:10px;">Aucun profil</div>';
+
+      const aList = document.getElementById('activitiesList');
+      aList.innerHTML = state.activities.length
+        ? state.activities.map(a => `
+            <div class="list-item">
+              <span>${escapeHtml(a.name)} <small style="color:var(--muted)">(${a.type === 'hours' ? 'heures' : 'oui/non'})</small></span>
+              <button class="small danger" onclick="removeActivity('${a.id}')">Supprimer</button>
+            </div>`).join('')
+        : '<div class="empty-state" style="padding:10px;">Aucune activité</div>';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function renderAll() {
+      renderPlanning();
+      renderSummary();
+      renderSettings();
+      setSyncStatus(getDriveUrl() ? 'Prêt' : 'Local', getDriveUrl() ? 'ok' : '');
+    }
+
+    renderAll();
+    if (getDriveUrl()) syncFromDrive();
+  </script>
+</body>
+</html>
